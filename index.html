@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نظام تتبع المهام</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="app.css">
+<script src="bridge.js"></script>
+<meta charset="utf-8">
+<base target="_top">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  /* شكل روشتة الصيدلية */
+  :root{--blue:#0f4c5c;--line:#d3e3e6;--ink:#10272e;--muted:#567078}
+  [hidden]{display:none!important}
+  body{font-family:'Alexandria',Tahoma,sans-serif;background:#eff6f6;color:var(--ink);margin:0}
+  input,select,textarea,button{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid var(--line);box-sizing:border-box;color:var(--ink)}
+  input,select,textarea{width:100%;background:#fff;margin-bottom:8px}
+  input[type=checkbox]{width:auto;margin:0 0 0 6px}
+  button{background:#0f4c5c;color:#fff;border:0;border-radius:999px;cursor:pointer;font-weight:600}
+  button:disabled{opacity:.55}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f2b84b}
+  button.danger{background:#c62828;margin-inline-start:8px}
+  .check{display:inline-block;margin:0 0 10px 16px;cursor:pointer}
+  #msg{color:#b3261e;text-align:center;font-weight:600}
+  #login{max-width:380px;margin:10vh auto}
+  #app{display:flex;min-height:100vh}
+  aside{width:220px;flex:none;background:#082f3a}
+  .brand{color:#ff8a65;padding:20px 16px;font-size:20px;font-weight:700}
+  nav{display:flex;flex-direction:column;gap:6px;padding:12px}
+  nav button{background:none;color:#cfe6ea;text-align:right;border:1px solid transparent}
+  nav button.on{background:#ff8a65;border-color:#ff8a65;color:#082f3a}
+  #out{color:#ffb4b4;border-color:#3f6670}
+  .work{flex:1;min-width:0}
+  header{background:#0f4c5c;border-radius:0 0 28px 28px;color:#fff;padding:22px 24px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  header button{background:#ff8a65;color:#082f3a}
+  .content{padding:16px;max-width:1100px;margin:auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+  .stats .card{border:0;border-radius:40px 40px 14px 14px;text-align:center;background:#d8e8ec}
+  .stats .card:nth-child(2){background:#ffe8b8}
+  .stats .card:nth-child(3){background:#d6e6fb}
+  .stats .card:nth-child(4){background:#dcefc9}
+  .stats b{display:block;font-size:34px}
+  h2{font-size:17px;margin:0 0 6px}
+  .meta{color:var(--muted);font-size:13px;margin:6px 0}
+  #list .card{border-right:10px solid #0f4c5c;box-shadow:0 6px 16px #0f4c5c1a}
+  #list .card[data-s="قيد الانتظار"]{border-right-color:#f0a81c}
+  #list .card[data-s="جاري العمل"]{border-right-color:#2f7de1}
+  #list .card[data-s="مكتملة"]{border-right-color:#6c9f3a}
+  #list .meta{border-bottom:2px dashed var(--line);padding-bottom:10px}
+  .note{background:#fff6de;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:14px;white-space:pre-wrap}
+  .row{display:flex;gap:8px;margin-top:10px}
+  .row input,.row select{margin:0}
+  #negList .card{border-right:10px solid #ff8a65;white-space:pre-wrap}
+  #negList img{display:block;max-width:100%;border-radius:10px;margin:8px 0}
+  #smList .card{border-right:10px solid #f0a81c}
+  #smList .card.done{border-right-color:#6c9f3a}
+  #smList img{display:block;max-width:100%;border-radius:10px;margin:8px 0}
+  #smList p{white-space:pre-wrap}
+  .when{display:inline-block;border-radius:999px;padding:4px 14px;margin:0 0 8px 8px;font-size:13px;font-weight:700}
+  .when.t0{background:#dcefc9;color:#2e5a12}
+  .when.t1{background:#d6e6fb;color:#12427f}
+  .when.t2{background:#e6e9ea;color:#3d4f55}
+  .when.tn{background:#ffe8b8;color:#7a4a00}
+  .when.te{background:#e9dcfa;color:#4a1f7a}
+  /* ★ جديد: زرين مهامي / بقية الصيدلية */
+  .switch{display:flex;gap:8px;margin-bottom:12px}
+  .switch button{flex:1;background:#fff;color:#0f4c5c;border:2px solid #0f4c5c}
+  .switch button.on{background:#ff8a65;border-color:#ff8a65;color:#082f3a}
+  @media(max-width:700px){#app{display:block}aside{width:auto}nav{flex-direction:row;flex-wrap:wrap}.brand{display:none}.content{padding:10px}}
+</style>
+</head>
+<body>
+<div id="msg" role="alert"></div>
+<div id="login" class="card">
+  <h2>تسجيل الدخول للنظام</h2>
+  <select id="name"></select>
+  <input id="pin" type="password" inputmode="numeric" placeholder="الرقم السري">
+  <button id="enter">دخول</button>
+</div>
+<div id="app" hidden>
+  <aside>
+    <div class="brand">نظام تتبع المهام</div>
+    <nav><button id="tFixed" class="on">المهام الثابتة</button><button id="tTasks">المهام المسندة</button><button id="tNeg" hidden>سلبيات الموظفين</button><button id="tMsg">رسائل الشيفت</button><button id="tShort" onclick="window.open('https://script.google.com/macros/s/AKfycbyS-irwAlXSB6_7yqP75va2ie6vXGLNnKI4_Z0f5yyMIgSQ7ypmWZ3sZKJT4hhoupoLKQ/exec','_blank')">تسجيل العجز والزيادة</button><button id="out">تسجيل الخروج</button></nav>
+  </aside>
+  <div class="work">
+    <header><h2 id="hello"></h2><button id="refresh">تحديث</button></header>
+    <div class="content">
+      <div id="stats" class="stats"></div>
+      <div id="assign" class="card" hidden>
+        <h2>إسناد مهمة جديدة</h2>
+        <input id="title" list="titles" placeholder="عنوان المهمة (اختر أو اكتب)" autocomplete="off">
+        <datalist id="titles">
+          <option value="يومي"></option>
+          <option value="أسبوعي"></option>
+          <option value="شهري"></option>
+          <option value="عاجل"></option>
+          <option value="مؤجل"></option>
+        </datalist>
+        <textarea id="text" placeholder="تفاصيل المطلوب"></textarea>
+        <div id="to"></div>
+        <button id="add">إسناد المهمة</button>
+      </div>
+      <select id="filter" hidden></select>
+      <!-- ★ جديد: الزرين -->
+      <div id="fixedSwitch" class="switch" hidden>
+        <button id="swMine">مهامي</button>
+        <button id="swOthers">بقية الصيدلية</button>
+      </div>
+      <div id="list"></div>
+      <div id="neg" hidden>
+        <div class="card">
+          <h2>تسجيل سلبية</h2>
+          <select id="negEmp"></select>
+          <textarea id="negText" rows="3" placeholder="اكتب السلبية"></textarea>
+          <label class="meta">إرفاق صورة (اختياري)<input id="negFile" type="file" accept="image/*"></label>
+          <button id="negSave">حفظ السلبية</button>
+        </div>
+        <select id="negFilter"></select>
+        <div id="negCount" class="meta"></div>
+        <div id="negList"></div>
+      </div>
+      <div id="smTab" hidden>
+        <div id="smForm" class="card">
+          <h2>رسالة لمسئول الشيفت</h2>
+          <select id="smTo"></select>
+          <select id="smType"><option>تنبيه عام</option><option>إجازة موظف</option><option>مراجعة فاتورة</option></select>
+          <textarea id="smText" rows="3" placeholder="اكتب الرسالة"></textarea>
+          <label class="meta">إرفاق صورة (اختياري)<input id="smFile" type="file" accept="image/*"></label>
+          <button id="smSend">إرسال الرسالة</button>
+        </div>
+        <div id="smList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let token, data, tab = 'fixed', negRows = [], fixedView = 'mine'; // ★ تعديل: fixedView = mine | others
+
+function call(fn, args, done) {
+  $('msg').textContent = '';
+  document.querySelectorAll('button').forEach(b => b.disabled = true);
+  const free = () => document.querySelectorAll('button').forEach(b => b.disabled = false);
+  google.script.run
+    .withSuccessHandler(r => { free(); done(r); })
+    .withFailureHandler(e => { free(); $('msg').textContent = e.message; scrollTo(0, 0); })
+    [fn](...args);
+}
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function options(sel, list, first) {
+  const old = sel.value;
+  sel.replaceChildren();
+  if (first) sel.add(new Option(first, ''));
+  list.forEach(n => sel.add(new Option(n, n)));
+  if (list.includes(old)) sel.value = old;
+}
+function picked() {
+  return [...$('to').querySelectorAll('input:checked')].map(c => c.value);
+}
+function checks(list) {
+  const old = picked();
+  $('to').replaceChildren(el('div', 'اختر الموظفين:', 'meta'), ...list.map(n => {
+    const label = el('label', '', 'check'), box = el('input');
+    box.type = 'checkbox'; box.value = n; box.checked = old.includes(n);
+    label.append(box, n);
+    return label;
+  }));
+}
+// تبويب السلبيات: المدير ومسئول الشيفت والمسئول (السيرفر بيتأكد برضه)
+const NEG_ROLES = ['مسئول', 'مسئول شيفت']; // نفس الأسماء الموجودة في NEG_ALLOWED_ROLES في Negatives.gs
+function canNeg() {
+  const r = data.me.role;
+  if (data.me.name.includes('مدحت رضا')) return true;
+  if (r === 'مدير') return data.me.name.includes('محمد رجب');
+  return NEG_ROLES.includes(r);
+}
+function show(d) {
+  data = d;
+  $('login').hidden = true; $('app').hidden = false;
+  $('hello').textContent = 'أهلاً، ' + d.me.name + ' (' + d.me.role + ')';
+  $('tNeg').hidden = !canNeg();
+  if (!canNeg() && tab === 'neg') tab = 'fixed';
+  checks(d.users);
+  const staff = d.users.filter(n => n !== d.me.name);
+  options($('negEmp'), staff, 'اختر الموظف');
+  options($('negFilter'), staff, 'كل الموظفين');
+  options($('smTo'), staff, 'اختار مسئول الشيفت');
+    $('smTo').add(new Option('📢 الكل', 'ALL'), 1);
+  options($('filter'), [...new Set(d.fixed.concat(d.tasks).map(t => t.emp))], 'كل الموظفين');
+  render();
+  loadMsgs();
+}
+function render() {
+  $('tFixed').className = tab === 'fixed' ? 'on' : '';
+  $('tTasks').className = tab === 'tasks' ? 'on' : '';
+  $('tNeg').className = tab === 'neg' ? 'on' : '';
+  $('tMsg').className = tab === 'msg' ? 'on' : '';
+  const neg = tab === 'neg', sm = tab === 'msg', other = neg || sm;
+  $('neg').hidden = !neg;
+  $('smTab').hidden = !sm;
+  $('smForm').hidden = data.me.role !== 'مدير';
+  $('stats').hidden = $('list').hidden = other;
+  $('assign').hidden = $('filter').hidden = other || !data.me.boss;
+  // ★ جديد: الزرين يظهروا لمسئول الشيفت في تبويب المهام الثابتة بس
+  $('fixedSwitch').hidden = !(tab === 'fixed' && data.me.boss);
+  $('swMine').className = fixedView === 'mine' ? 'on' : '';
+  $('swOthers').className = fixedView === 'others' ? 'on' : '';
+  if (other) return;
+  const f = $('filter').value;
+  // ★ تعديل: فلترة المهام الثابتة حسب الزر المختار
+  const items = data[tab].filter(t => (!f || t.emp === f) &&
+    (tab !== 'fixed' || !data.me.boss || (fixedView === 'mine' ? t.mine : !t.mine)));
+  $('list').replaceChildren(...items.map(card));
+  const mine = data.tasks.filter(t => !f || t.emp === f);
+  const count = st => mine.filter(t => t.status === st).length;
+  $('stats').replaceChildren(...[
+    ['المهام الثابتة', data.fixed.filter(t => !f || t.emp === f).length],
+    ['قيد الانتظار', count('قيد الانتظار')],
+    ['جاري العمل', count('جاري العمل')],
+    ['مكتملة', count('مكتملة')]
+  ].map(([label, n]) => { const c = el('div', label, 'card'); c.append(el('b', String(n))); return c; }));
+  if (!items.length) $('list').append(el('div', 'لا توجد مهام هنا حالياً', 'card'));
+}
+// يحول نص التاريخ (2026/12/15 08:48 PM) إلى اسم اليوم والوقت ولون
+function dayText(str) {
+  const m = String(str || '').match(/^(\d{4})\/(\d+)\/(\d+)\s+(.*)$/);
+  if (!m) return null;
+  const iso = m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+  const today = new Date().toLocaleDateString('en-CA');
+  const yest = new Date(Date.now() - 864e5).toLocaleDateString('en-CA');
+  const name = iso === today ? 'اليوم' : iso === yest ? 'أمس' : iso;
+  const cls = iso === today ? 't0' : iso === yest ? 't1' : 't2';
+  return { name: name, time: m[4], cls: cls };
+}
+function whenBadge(t) {
+  const box = el('div');
+  const s = dayText(t.start);
+  if (!s) { box.append(el('span', '⏳ لم تبدأ بعد', 'when tn')); return box; }
+  box.append(el('span', '📅 ' + s.name + ' | 🕐 ' + s.time, 'when ' + s.cls));
+  const e = t.status === 'مكتملة' ? dayText(t.end) : null;
+  if (e) box.append(el('span', '🏁 انتهت: ' + e.name + ' | ' + e.time, 'when te'));
+  return box;
+}
+function card(t) {
+  const c = el('div', '', 'card');
+  if (tab === 'tasks') c.dataset.s = t.status;
+  if (tab === 'tasks') c.append(whenBadge(t));
+  c.append(el('h2', tab === 'fixed' ? t.type : t.title), el('div', t.text));
+  let info = 'الموظف: ' + t.emp;
+  if (tab === 'fixed') {
+    if (t.sub) info += ' | البديل: ' + t.sub;
+    if (t.asSub) info += ' (أنت البديل)';
+  } else {
+    info += ' | بواسطة: ' + t.by + ' | ' + t.status;
+    if (t.start) info += ' | البدء: ' + t.start;
+    if (Number.isFinite(t.mins)) info += ' | المدة: ' + t.mins + ' دقيقة';
+  }
+  c.append(el('div', info, 'meta'));
+  const open = tab === 'tasks' && t.status !== 'مكتملة';
+  if (open && data.me.boss) {
+    const b = el('button', t.status === 'قيد الانتظار' ? 'بدء العمل' : 'إنهاء المهمة');
+    b.onclick = () => call('moveTask', [token, t.key], show);
+    c.append(b);
+  }
+  if (open && data.me.role === 'مدير') {
+    const x = el('button', 'إلغاء المهمة', 'danger');
+    x.onclick = () => {
+      if (confirm('متأكد إنك عاوز تلغي المهمة: ' + t.title + '؟'))
+        call('cancelTask', [token, t.key], show);
+    };
+    const move = el('div', '', 'row'), s = el('select'), go = el('button', 'تحويل');
+    options(s, data.users.filter(n => n !== t.emp), 'تحويل المهمة إلى...');
+    go.onclick = () => {
+      if (s.value && confirm('تحويل المهمة إلى ' + s.value + '؟'))
+        call('reassignTask', [token, t.key, s.value], show);
+    };
+    move.append(s, go);
+    c.append(x, move);
+  }
+  t.notes.forEach(n => c.append(el('div', n.by + ' (' + n.at + '): ' + n.text, 'note')));
+  const row = el('div', '', 'row'), input = el('input'), save = el('button', 'حفظ');
+  input.placeholder = 'اكتب ملاحظة';
+  save.onclick = () => call('addNote', [token, t.key, input.value], show);
+  row.append(input, save); c.append(row);
+  return c;
+}
+function showNeg(rows) {
+  if (rows) negRows = rows;
+  const f = $('negFilter').value;
+  const list = negRows.filter(r => !f || r[2] === f);
+  $('negCount').textContent = 'عدد السلبيات: ' + list.length;
+  $('negList').replaceChildren(...list.map(r => {
+    const c = el('div', '', 'card');
+    c.append(el('h2', r[2]), el('div', r[1], 'meta'), el('div', r[3]));
+    if (r[5] && r[5] !== data.me.name) c.append(el('div', 'سجّلها: ' + r[5] + (r[6] ? ' (' + r[6] + ')' : ''), 'meta'));
+    if (r[4]) {
+      const v = el('button', 'عرض الصورة');
+      v.onclick = () => call('getNegativeImage', [token, r[0]], src => {
+        const img = el('img'); img.src = src; img.alt = 'صورة السلبية'; v.replaceWith(img);
+      });
+      c.append(v);
+    }
+    const x = el('button', 'حذف', 'danger');
+    x.onclick = () => { if (confirm('متأكد من الحذف؟')) call('deleteNegative', [token, r[0]], showNeg); };
+    c.append(x);
+    return c;
+  }));
+}
+function loadNeg() { call('getNegatives', [token], showNeg); }
+// رسائل الشيفت
+function showMsgs(list) {
+  const waiting = list.filter(m => !m.ack && m.to === data.me.name).length;
+  $('tMsg').textContent = 'رسائل الشيفت' + (waiting ? ' (' + waiting + ')' : '');
+  $('smList').replaceChildren(...list.map(m => {
+    const c = el('div', '', m.ack ? 'card done' : 'card');
+    c.append(el('h2', m.type), el('div', 'من: ' + m.from + ' | إلى: ' + m.to + ' | ' + m.at, 'meta'), el('p', m.text));
+    if (m.image) {
+      const v = el('button', 'عرض الصورة');
+      v.onclick = () => call('smImage', [token, m.image], src => {
+        const img = el('img'); img.src = src; img.alt = 'صورة مرفقة'; v.replaceWith(img);
+      });
+      c.append(v);
+    }
+    if (m.ack) c.append(el('div', '✔ تم العلم: ' + m.ack + ' - ' + m.ackAt, 'meta'));
+    else if (m.to === data.me.name) {
+      const a = el('button', 'تم العلم');
+      a.onclick = () => call('smAck', [token, m.id], showMsgs);
+      c.append(el('div'), a);
+    } else c.append(el('div', 'لسه متأكدش العلم', 'meta'));
+        if (data.me.role === 'مدير') {
+      const x = el('button', 'حذف', 'danger');
+      x.onclick = () => {
+        if (confirm('متأكد إنك عاوز تحذف الرسالة؟')) call('smDelete', [token, m.id], showMsgs);
+      };
+      c.append(x);
+    }
+    return c;
+  }));
+  if (!list.length) $('smList').append(el('div', 'مفيش رسائل النهارده', 'card'));
+}
+// تحميل في الخلفية عشان العدد يظهر على التبويب
+function loadMsgs() {
+  const t = token;
+  google.script.run
+    .withSuccessHandler(list => { if (t === token) showMsgs(list); })
+    .withFailureHandler(e => { $('msg').textContent = e.message; })
+    .smList(t);
+}
+// تصغير الصورة قبل الرفع
+function shrink(file, done) {
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = el('canvas');
+    c.width = img.width * k; c.height = img.height * k;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    done(c.toDataURL('image/jpeg', 0.8));
+  };
+  img.onerror = () => { $('msg').textContent = 'تعذر قراءة الصورة، اختر JPG أو PNG'; scrollTo(0, 0); };
+  img.src = url;
+}
+$('enter').onclick = () => call('login', [$('name').value, $('pin').value], r => { token = r.token; $('pin').value = ''; show(r.data); });
+$('add').onclick = () => call('addTask', [token, $('title').value, $('text').value, picked()], d => {
+  $('title').value = $('text').value = '';
+  $('to').querySelectorAll('input').forEach(c => c.checked = false);
+  tab = 'tasks'; show(d);
+});
+$('negSave').onclick = () => {
+  const file = $('negFile').files[0];
+  const send = image => call('addNegative', [token, $('negEmp').value, $('negText').value, image], rows => {
+    $('negText').value = $('negFile').value = '';
+    showNeg(rows);
+  });
+  file ? shrink(file, send) : send('');
+};
+$('smSend').onclick = () => {
+  const file = $('smFile').files[0], text = $('smText').value.trim(), to = $('smTo').value;
+  if (!to || (!text && !file)) { $('msg').textContent = 'اختار المسئول واكتب رسالة أو ارفع صورة'; scrollTo(0, 0); return; }
+  const recipients = [...$('smTo').options].map(o => o.value).filter(v => v && v !== 'ALL');
+  if (to === 'ALL' && !confirm('إرسال الرسالة لكل الموظفين (' + recipients.length + ')؟')) return;
+  const send = image => call('smSend', [token, { to, recipients, text, image, type: $('smType').value }], list => {
+    $('smText').value = $('smFile').value = '';
+    showMsgs(list);
+  });
+  file ? shrink(file, send) : send('');
+};
+$('refresh').onclick = () => tab === 'neg' ? loadNeg() : call('getData', [token], show);
+$('out').onclick = () => {
+  token = data = null; tab = 'fixed'; negRows = []; fixedView = 'mine'; // ★ تعديل
+  $('negText').value = $('negFile').value = '';
+  $('smText').value = $('smFile').value = '';
+  $('tMsg').textContent = 'رسائل الشيفت';
+  $('negList').replaceChildren(); $('list').replaceChildren(); $('smList').replaceChildren();
+  $('app').hidden = true; $('login').hidden = false;
+};
+$('filter').onchange = render;
+$('negFilter').onchange = () => showNeg();
+$('tFixed').onclick = () => { tab = 'fixed'; render(); };
+$('tTasks').onclick = () => { tab = 'tasks'; render(); };
+$('tNeg').onclick = () => { tab = 'neg'; render(); loadNeg(); };
+$('tMsg').onclick = () => { tab = 'msg'; render(); loadMsgs(); };
+$('swMine').onclick = () => { fixedView = 'mine'; render(); };     // ★ جديد
+$('swOthers').onclick = () => { fixedView = 'others'; render(); }; // ★ جديد
+call('getNames', [], n => options($('name'), n));
+</script>
+<style>
+  #list .card[data-s="متوقفة مؤقتًا"]{border-right-color:#8e5bc4}
+  #list button.pause{background:#8a5a00;margin-inline-start:8px}
+</style>
+<script>
+const TYPES = ['تغطية كاشير', 'مراجعة كنترول', 'أخرى'];
+const coverBox = el('div', '', 'card');
+coverBox.hidden = true;
+const cvEmp = el('select'), cvType = el('select'), cvCashier = el('select'), cvNote = el('input'),
+      cvStart = el('button', 'بدء النشاط'), cvList = el('div');
+options(cvType, TYPES);
+cvNote.placeholder = 'ملاحظة (إجبارية في "أخرى")';
+coverBox.append(el('h2', 'نشاط خارج المهام'), cvEmp, cvType, cvCashier, cvNote, cvStart, cvList);
+$('filter').before(coverBox);
+
+const reload = () => call('getData', [token], show);
+const syncType = () => { cvCashier.hidden = cvType.value !== 'تغطية كاشير'; };
+cvType.onchange = syncType; syncType();
+
+cvStart.onclick = () => {
+  if (!cvEmp.value) { $('msg').textContent = 'اختر الموظف'; scrollTo(0, 0); return; }
+  if (cvType.value === 'تغطية كاشير' && !cvCashier.value) { $('msg').textContent = 'اختر مكان مين'; scrollTo(0, 0); return; }
+  call('startCover', [token, cvEmp.value, cvType.value, cvCashier.value, cvNote.value], () => { cvNote.value = ''; reload(); });
+};
+
+function showCovers(list) {
+  cvList.replaceChildren(...list.map(c => {
+    const d = el('div', c.emp + ' | ' + c.type + (c.cashier ? ' مكان ' + c.cashier : '') + ' | من: ' + c.from +
+      (c.to ? ' | إلى: ' + c.to + ' | المدة: ' + c.mins + ' دقيقة' : ' | شغال دلوقتي') +
+      (c.note ? ' | ' + c.note : ''), 'note');
+    if (!c.to) {
+      const b = el('button', 'إنهاء', 'danger');
+      b.onclick = () => call('endCover', [token, c.id], reload);
+      d.append(b);
+    }
+    return d;
+  }));
+}
+
+const oldShow = show;
+show = function (d) {
+  oldShow(d);
+  options(cvEmp, d.me.boss ? d.users : [d.me.name], d.me.boss ? 'الموظف' : '');
+  cvEmp.hidden = !d.me.boss;
+  options(cvCashier, d.users, 'مكان مين؟');
+  const t = token;
+  google.script.run
+    .withSuccessHandler(list => { if (t === token) showCovers(list); })
+    .withFailureHandler(e => { $('msg').textContent = e.message; })
+    .getCovers(t);
+};
+
+const oldRender = render;
+render = function () {
+  oldRender();
+  coverBox.hidden = tab !== 'tasks';
+};
+
+const oldCard = card;
+card = function (t) {
+  const c = oldCard(t);
+  if (tab !== 'tasks') return c;
+  const end = [...c.querySelectorAll('button')].find(b => b.textContent === 'إنهاء المهمة');
+  if (!end) return c;
+  if (t.status === 'جاري العمل') {
+    const p = el('button', 'إيقاف مؤقت', 'pause');
+    p.onclick = () => call('pauseTask', [token, t.key], show);
+    end.after(p);
+  } else if (t.status === 'متوقفة مؤقتًا') {
+    const r = el('button', 'استئناف');
+    r.onclick = () => call('resumeTask', [token, t.key], show);
+    end.replaceWith(r);
+  }
+  return c;
+};
+</script>
+<style>
+  .fbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+  .fbar input,.fbar select{width:auto;flex:1 1 150px;margin:0}
+  .fbar button{background:#fff;color:#0f4c5c;border:2px solid #0f4c5c}
+  .fcount{color:var(--muted);font-size:13px;margin-bottom:6px}
+  .grp{font-weight:700;color:#0f4c5c;margin:18px 4px 8px;padding-bottom:4px;border-bottom:2px solid var(--line);display:flex;justify-content:space-between}
+  .grp small{color:var(--muted);font-weight:400}
+  .sumbox .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .sumbox .chip{background:#d8e8ec;border-radius:999px;padding:4px 12px;font-size:13px}
+  #list .card{cursor:pointer;padding:12px 16px;margin-bottom:8px}
+  #list .card .extra{display:none}
+  #list .card.open .extra{display:block}
+  #list .card:not(.open) .txt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #list .card .tgl{color:var(--muted);font-size:13px;font-weight:400}
+</style>
+<script>
+(function () {
+  const OPEN = new Set();
+  const fix = s => String(s || '').toLowerCase().replace(/[\u064B-\u0652]/g, '')
+    .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+  const fm = m => m < 60 ? m + ' د' : Math.floor(m / 60) + ' س ' + (m % 60) + ' د';
+  const isoOf = d => d.toLocaleDateString('en-CA');
+  function parseStart(s) {
+    const m = String(s || '').match(/(\d{4})\/(\d+)\/(\d+)\s+(\d+):(\d+)\s*(AM|PM)/i);
+    if (!m) return null;
+    return {
+      iso: m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0'),
+      ts: new Date(+m[1], m[2] - 1, +m[3], (m[4] % 12) + (m[6].toUpperCase() === 'PM' ? 12 : 0), +m[5]).getTime()
+    };
+  }
+  function dayLabel(iso) {
+    if (iso === isoOf(new Date())) return 'اليوم';
+    if (iso === isoOf(new Date(Date.now() - 864e5))) return 'أمس';
+    return iso.replace(/-/g, '/');
+  }
+
+  // ---- شريط الفلاتر ----
+  const q = el('input'), st = el('select'), dt = el('input'),
+        clr = el('button', 'مسح الفلاتر'), cnt = el('div', '', 'fcount'), bar = el('div', '', 'fbar');
+  q.placeholder = '🔍 بحث بالعنوان أو الموظف أو الملاحظة';
+  options(st, ['قيد الانتظار', 'جاري العمل', 'متوقفة مؤقتًا', 'مكتملة'], 'كل الحالات');
+  dt.type = 'date'; dt.title = 'تاريخ البدء';
+  bar.append(q, st, dt, clr);
+  $('list').before(bar, cnt);
+
+  // ---- ملخص اليوم ----
+  const sum = el('div', '', 'card sumbox');
+  $('stats').after(sum);
+  function summarize() {
+    const today = isoOf(new Date());
+    const rows = data.tasks.map(t => ({ t, p: parseStart(t.start) })).filter(x => x.p && x.p.iso === today);
+    const mm = t => Number.isFinite(t.mins) ? t.mins : 0;
+    const done = rows.filter(x => x.t.status === 'مكتملة').length;
+    sum.replaceChildren(
+      el('h2', 'ملخص اليوم (حسب تاريخ البدء)'),
+      el('div', 'مهام اليوم: ' + rows.length + ' | مكتملة: ' + done +
+        ' | إجمالي المدة: ' + fm(rows.reduce((s, x) => s + mm(x.t), 0)), 'meta'));
+    if (data.me.boss && rows.length) {
+      const by = {};
+      rows.forEach(x => { const b = by[x.t.emp] = by[x.t.emp] || { n: 0, m: 0 }; b.n++; b.m += mm(x.t); });
+      const w = el('div', '', 'chips');
+      Object.keys(by).forEach(n => w.append(el('span',
+        n + ' — ' + by[n].n + ' مهمة' + (by[n].m ? ' (' + fm(by[n].m) + ')' : ''), 'chip')));
+      sum.append(w);
+    }
+  }
+
+  // ---- الفلترة والترتيب والتجميع ----
+  function applyView() {
+    const list = $('list');
+    list.querySelectorAll('.grp,.nores').forEach(x => x.remove());
+    const cards = [...list.querySelectorAll(':scope > .card[data-key]')];
+    const nq = fix(q.value.trim());
+    cards.forEach(c => {
+      c.hidden = !((!nq || c.dataset.q.includes(nq)) &&
+        (tab !== 'tasks' || ((!st.value || c.dataset.status === st.value) && (!dt.value || c.dataset.iso === dt.value))));
+    });
+    const vis = cards.filter(c => !c.hidden);
+    if (tab === 'tasks') {
+      vis.sort((a, b) => (b.dataset.ts ? +b.dataset.ts : 9e15) - (a.dataset.ts ? +a.dataset.ts : 9e15));
+      const label = c => c.dataset.ts ? dayLabel(c.dataset.iso) : 'لم تبدأ بعد';
+      const counts = {};
+      vis.forEach(c => counts[label(c)] = (counts[label(c)] || 0) + 1);
+      const out = []; let last = null;
+      vis.forEach(c => {
+        const l = label(c);
+        if (l !== last) {
+          const g = el('div', '', 'grp'); g.append(el('span', l), el('small', counts[l] + ' مهمة'));
+          out.push(g); last = l;
+        }
+        out.push(c);
+      });
+      list.append(...out);
+    }
+    if (cards.length && !vis.length) list.append(el('div', 'مفيش نتائج مطابقة للفلاتر', 'card nores'));
+    cnt.textContent = cards.length ? 'المعروض: ' + vis.length + ' من ' + cards.length : '';
+  }
+  q.oninput = st.onchange = dt.onchange = applyView;
+  clr.onclick = () => { q.value = st.value = dt.value = ''; applyView(); };
+
+  // ---- الكارت: مختصر، والملاحظات تظهر بالضغط ----
+  const prevCard = card;
+  card = function (t) {
+    const c = prevCard(t);
+    const p = parseStart(t.start);
+    c.dataset.key = t.key;
+    c.dataset.status = t.status || '';
+    c.dataset.iso = p ? p.iso : '';
+    c.dataset.ts = p ? p.ts : '';
+    c.dataset.q = fix([t.title, t.type, t.text, t.emp, t.by, t.sub, t.status]
+      .concat((t.notes || []).map(n => n.text)).join(' '));
+    const h = c.querySelector('h2');
+    if (h) { h.append(el('span', '  ▾ التفاصيل', 'tgl')); if (h.nextElementSibling) h.nextElementSibling.classList.add('txt'); }
+    const extra = el('div', '', 'extra');
+    [...c.children].forEach(ch => {
+      if (ch.classList.contains('note') || (ch.classList.contains('row') && ch.querySelector('input'))) extra.append(ch);
+    });
+    c.append(extra);
+    const n = (t.notes || []).length, meta = c.querySelector('.meta');
+    if (n && meta) meta.textContent += ' | 💬 ' + n;
+    if (OPEN.has(t.key)) c.classList.add('open');
+    c.onclick = e => {
+      if (e.target.closest('button,input,select,textarea,.extra')) return;
+      c.classList.toggle('open');
+      c.classList.contains('open') ? OPEN.add(t.key) : OPEN.delete(t.key);
+    };
+    return c;
+  };
+
+  // ---- ربط كل ده بالعرض ----
+  const prevRender = render;
+  render = function () {
+    prevRender();
+    const on = tab === 'fixed' || tab === 'tasks';
+    bar.hidden = cnt.hidden = !on;
+    st.hidden = dt.hidden = tab !== 'tasks';
+    sum.hidden = tab !== 'tasks';
+    if (tab === 'tasks') summarize();
+    if (on) applyView();
+  };
+  $('filter').onchange = () => render(); // كان ماسك الدالة القديمة
+})();
+</script><style>
+  .sm-det{display:none;margin-top:10px;font-size:14px}
+  .sm-det.on{display:block}
+  .sm-det span{display:inline-block;border-radius:999px;padding:3px 12px;margin:0 0 6px 6px}
+  .sm-det .ok{background:#dcefc9;color:#2e5a12}
+  .sm-det .wait{background:#ffe8b8;color:#7a4a00}
+  .sm-tog{background:#fff;color:#0f4c5c;border:2px solid #0f4c5c;margin-inline-start:8px}
+</style>
+<script>
+(function () {
+  const prev = showMsgs;
+  showMsgs = function (list) {
+    if (data.me.role !== 'مدير') return prev(list); // الموظف بيشوف رسايله زي ما هي
+
+    const groups = new Map();
+    list.forEach(m => {
+      const k = [m.from, m.type, m.text, m.image, m.at].join('\u0001');
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(m);
+    });
+
+    const waiting = list.filter(m => !m.ack && m.to === data.me.name).length;
+    $('tMsg').textContent = 'رسائل الشيفت' + (waiting ? ' (' + waiting + ')' : '');
+
+    $('smList').replaceChildren(...[...groups.values()].map(g => {
+      const f = g[0], acked = g.filter(m => m.ack), pend = g.filter(m => !m.ack);
+      const c = el('div', '', pend.length ? 'card' : 'card done');
+      const who = g.length === 1 ? f.to : g.length + ' موظف';
+      c.append(el('h2', f.type),
+        el('div', 'من: ' + f.from + ' | إلى: ' + who + ' | ' + f.at, 'meta'),
+        el('p', f.text));
+
+      if (f.image) {
+        const v = el('button', 'عرض الصورة');
+        v.onclick = () => call('smImage', [token, f.image], src => {
+          const img = el('img'); img.src = src; img.alt = 'صورة مرفقة'; v.replaceWith(img);
+        });
+        c.append(v);
+      }
+
+      if (g.length === 1) {
+        c.append(el('div', f.ack ? '✔ تم العلم: ' + f.ack + ' - ' + f.ackAt : 'لسه متأكدش العلم', 'meta'));
+      } else {
+        const line = el('div', '✔ تم العلم: ' + acked.length + ' من ' + g.length +
+          (pend.length ? ' | لسه: ' + pend.length : ' | الكل علّم'), 'meta');
+        const det = el('div', '', 'sm-det');
+        g.forEach(m => det.append(el('span', m.to + (m.ack ? ' ✔ ' + m.ackAt : ' ⏳'), m.ack ? 'ok' : 'wait')));
+        const tog = el('button', 'عرض التفاصيل', 'sm-tog');
+        tog.onclick = () => {
+          const on = det.classList.toggle('on');
+          tog.textContent = on ? 'إخفاء التفاصيل' : 'عرض التفاصيل';
+        };
+        c.append(line, tog, det);
+      }
+
+      // لو أنا (المدير) مستلم نسخة منها
+      const mineCopy = pend.find(m => m.to === data.me.name);
+      if (mineCopy) {
+        const a = el('button', 'تم العلم');
+        a.onclick = () => call('smAck', [token, mineCopy.id], showMsgs);
+        c.append(a);
+      }
+
+      const x = el('button', g.length > 1 ? 'حذف الكل (' + g.length + ')' : 'حذف', 'danger');
+      x.onclick = () => {
+        if (confirm(g.length > 1 ? 'متأكد إنك عاوز تحذف الرسالة من ' + g.length + ' موظف؟' : 'متأكد إنك عاوز تحذف الرسالة؟'))
+          call('smDeleteMany', [token, g.map(m => m.id)], showMsgs);
+      };
+      c.append(x);
+      return c;
+    }));
+    if (!groups.size) $('smList').append(el('div', 'مفيش رسائل النهارده', 'card'));
+  };
+})();
+</script>
+<script>
+(function () {
+  const btn = el('button', 'الوقت الإضافي');
+  $('out').before(btn);
+
+  const box = el('div'), form = el('div', '', 'card'), list = el('div');
+  const emp = el('div'), times = el('div'), reason = el('input'), save = el('button', 'تسجيل');
+  reason.placeholder = 'السبب';
+  form.append(el('h2', 'تسجيل وقت إضافي'), emp, times, reason, save);
+  box.append(form, list);
+  box.hidden = true;
+  $('neg').before(box);
+
+  const rows = new Map(); // اسم الموظف -> سطر مواعيده
+
+  function addRow(name) {
+    if (rows.has(name)) return;
+    const row = el('div', '', 'note'), from = el('input'), to = el('input'), total = el('div', '', 'meta');
+    from.type = to.type = 'datetime-local';
+    row.append(el('h2', name), el('div', 'من', 'meta'), from, el('div', 'إلى', 'meta'), to, total);
+    times.append(row);
+    rows.set(name, { row, from, to });
+
+    const calc = () => {
+      const m = Math.round((new Date(to.value) - new Date(from.value)) / 60000);
+      total.textContent = !from.value || !to.value ? 'الإضافي: -' :
+        m > 0 ? 'الإضافي: ' + Math.floor(m / 60) + ' ساعة و ' + (m % 60) + ' دقيقة' :
+        'وقت "إلى" لازم يكون بعد "من"';
+    };
+    from.onchange = to.onchange = calc;
+    calc();
+
+    google.script.run
+      .withSuccessHandler(t => {
+        if (!from.value) from.value = t.from;
+        calc();
+        if (!t.from) total.textContent = 'مفيش ميعاد انصراف مسجل، اكتبه بإيدك';
+      })
+      .withFailureHandler(e => { $('msg').textContent = e.message; })
+      .getEmployeeTime(token, name);
+  }
+  function removeRow(name) {
+    const r = rows.get(name);
+    if (r) { r.row.remove(); rows.delete(name); }
+  }
+  const boxes = () => [...emp.querySelectorAll('input')];
+
+  function fill(names) {
+    const old = boxes().filter(c => c.checked).map(c => c.value);
+    emp.replaceChildren(el('div', 'اختر الموظفين:', 'meta'), ...names.map(n => {
+      const label = el('label', '', 'check'), c = el('input');
+      c.type = 'checkbox'; c.value = n; c.checked = old.includes(n);
+      c.onchange = () => c.checked ? addRow(n) : removeRow(n);
+      label.append(c, n);
+      return label;
+    }));
+    [...rows.keys()].filter(n => !old.includes(n) || !names.includes(n)).forEach(removeRow);
+  }
+
+  function showExtra(data) {
+    list.replaceChildren(...data.map(r => {
+      const c = el('div', '', 'card');
+      c.append(el('h2', r.emp),
+        el('div', 'من: ' + r.from + ' | إلى: ' + r.to + ' | المدة: ' + r.mins + ' دقيقة'),
+        el('div', (r.reason ? r.reason + ' | ' : '') + 'سجلها: ' + r.by, 'meta'));
+      const x = el('button', 'حذف', 'danger');
+      x.onclick = () => { if (confirm('متأكد من الحذف؟')) call('deleteExtra', [token, r.id], showExtra); };
+      c.append(x);
+      return c;
+    }));
+    if (!data.length) list.append(el('div', 'مفيش وقت إضافي متسجل', 'card'));
+  }
+
+  // يحفظ كل موظف بمواعيده، واحد ورا التاني
+  function saveNext(queue) {
+    if (!queue.length) { reason.value = ''; return; }
+    const [name, r] = queue[0];
+    call('addExtra', [token, [name], r.from.value, r.to.value, reason.value], res => {
+      boxes().filter(c => c.value === name).forEach(c => c.checked = false);
+      removeRow(name);
+      showExtra(res);
+      saveNext(queue.slice(1));
+    });
+  }
+  save.onclick = () => {
+    const queue = [...rows];
+    const bad = queue.find(([, r]) => !r.from.value || !r.to.value || r.to.value <= r.from.value);
+    if (!queue.length || bad) {
+      $('msg').textContent = bad ? 'راجع مواعيد: ' + bad[0] : 'اختر موظف واحد على الأقل';
+      scrollTo(0, 0);
+      return;
+    }
+    saveNext(queue);
+  };
+
+  btn.onclick = () => { tab = 'extra'; render(); call('getExtra', [token], showExtra); };
+
+  const prevRender = render;
+  render = function () {
+    const extra = tab === 'extra';
+    if (extra) tab = 'msg'; // نخفي باقي الشاشات بنفس منطق الرسائل
+    prevRender();
+    if (extra) { tab = 'extra'; $('smTab').hidden = true; $('tMsg').className = ''; }
+    box.hidden = !extra;
+    btn.className = extra ? 'on' : '';
+  };
+
+  const prevShow = show;
+  show = function (d) {
+    btn.hidden = !d.me.boss;
+    if (!d.me.boss && tab === 'extra') tab = 'fixed';
+    prevShow(d);
+    fill(d.users);
+    if (tab === 'extra') call('getExtra', [token], showExtra);
+  };
+})();
+</script>
+<style>
+  details.card summary{cursor:pointer;font-weight:700}
+  .late{border:2px solid #c62828!important}
+  .due{display:inline-block;border-radius:999px;padding:3px 12px;margin-bottom:6px;font-size:13px;background:#d8e8ec}
+  .late .due{background:#fbdcd9;color:#8f231c}
+  .rep{width:100%;border-collapse:collapse;font-size:13px}
+  .rep td,.rep th{border-bottom:1px solid var(--line);padding:6px;text-align:right;white-space:nowrap}
+</style>
+<script>
+(function () {
+  let board = { dues: {}, shift: [] }, open = false;
+
+  // ---- فورم الإسناد ----
+  const newBtn = el('button', '+ مهمة جديدة');
+  newBtn.style.marginBottom = '12px';
+  $('assign').before(newBtn);
+  newBtn.onclick = () => { open = !open; render(); };
+
+  const due = el('input');
+  due.type = 'datetime-local';
+  const quick = el('div', '', 'row');
+  quick.style.marginBottom = '10px';
+  const all = el('button', 'تحديد / إلغاء الكل'), onNow = el('button', 'اللي في الشيفت');
+  quick.append(all, onNow);
+  $('to').before(el('div', 'ميعاد التسليم (اختياري)', 'meta'), due, quick);
+  const boxes = () => [...$('to').querySelectorAll('input')];
+  all.onclick = () => { const on = !boxes().every(c => c.checked); boxes().forEach(c => c.checked = on); };
+  onNow.onclick = () => boxes().forEach(c => c.checked = board.shift.includes(c.value));
+
+  $('add').onclick = () => call('addTaskDue', [token, $('title').value, $('text').value, picked(), due.value], d => {
+    $('title').value = $('text').value = due.value = '';
+    boxes().forEach(c => c.checked = false);
+    open = false; tab = 'tasks'; show(d);
+  });
+
+  // ---- أدوات التاريخ ----
+  const ts = s => {
+    const m = String(s || '').match(/(\d{4})[\/-](\d+)[\/-](\d+)[ T]+(\d+):(\d+)\s*(AM|PM)?/i);
+    if (!m) return 0;
+    const h = m[6] ? (m[4] % 12) + (m[6].toUpperCase() === 'PM' ? 12 : 0) : +m[4];
+    return new Date(+m[1], m[2] - 1, +m[3], h, +m[5]).getTime();
+  };
+  const dayKey = s => {
+    let m = String(s || '').match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+    if (m) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+    m = String(s || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : '';
+  };
+  const isLate = t => {
+    const d = ts(board.dues[t.key]);
+    if (!d) return false;
+    return t.status === 'مكتملة' ? ts(t.end) > d : Date.now() > d;
+  };
+
+  // ---- ميعاد التسليم على الكارت ----
+  const prevCard = card;
+  card = function (t) {
+    const c = prevCard(t);
+    if (tab === 'tasks' && board.dues[t.key]) {
+      if (isLate(t)) c.classList.add('late');
+      c.prepend(el('div', '⏰ التسليم: ' + board.dues[t.key] + (isLate(t) ? ' | متأخرة' : ''), 'due'));
+    }
+    return c;
+  };
+
+  // ---- لوحة النهارده ----
+  const today = el('details', '', 'card'), body = el('div');
+  today.open = true;
+  today.append(el('summary', '📋 النهارده'), body);
+  $('stats').before(today);
+
+  function line(title, items) {
+    body.append(el('h2', title + ' (' + items.length + ')'), el('div', items.join(' ، ') || 'مفيش', 'note'));
+  }
+  function drawToday() {
+    body.replaceChildren();
+    const open_ = data.tasks.filter(t => t.status !== 'مكتملة');
+    const name = t => t.emp + ': ' + t.title;
+    line('في الشيفت دلوقتي', board.shift);
+        if (board.leave) line('إجازة النهارده', board.leave);
+    if (board.rest) line('راحة أسبوعية', board.rest);
+    if (board.shiftError) body.append(el('div', 'تعذر قراءة الشيفت: ' + board.shiftError, 'meta'));
+    line('مهام متأخرة', open_.filter(isLate).map(name));
+    line('لسه ما بدأتش', open_.filter(t => t.status === 'قيد الانتظار').map(name));
+    line('جاري العمل', open_.filter(t => t.status === 'جاري العمل').map(name));
+    const msgs = el('div');
+    body.append(msgs);
+    const tk = token;
+    google.script.run.withSuccessHandler(list => {
+      if (tk !== token) return;
+      const wait = list.filter(m => !m.ack);
+      msgs.replaceChildren(el('h2', 'رسائل من غير تأكيد علم (' + wait.length + ')'),
+        el('div', [...new Set(wait.map(m => m.to))].join(' ، ') || 'مفيش', 'note'));
+    }).smList(tk);
+  }
+
+  // ---- التقرير الشهري (للمدير) ----
+  const rep = el('details', '', 'card'), month = el('input'), go = el('button', 'عرض التقرير'), out = el('div');
+  month.type = 'month';
+  month.value = new Date().toLocaleDateString('en-CA').slice(0, 7);
+  out.style.overflowX = 'auto';
+  rep.append(el('summary', '📊 التقرير الشهري (من 21 إلى 20)'), month, go, out);
+  today.after(rep);
+
+  const ask = (fn) => new Promise((ok, no) =>
+    google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](token));
+
+  go.onclick = async () => {
+    if (!month.value) return;
+    out.textContent = 'جاري التحميل...';
+    try {
+      const [y, m] = month.value.split('-').map(Number);
+      const from = new Date(Date.UTC(y, m - 2, 21)).toISOString().slice(0, 10);
+      const to = month.value + '-20';
+      const inside = s => { const k = dayKey(s); return k >= from && k <= to; };
+      const [neg, extra] = await Promise.all([canNeg() ? ask('getNegatives') : [], ask('getExtra')]);
+      const table = el('table', '', 'rep');
+      const tr = (cells, tag) => { const r = el('tr'); cells.forEach(v => r.append(el(tag || 'td', String(v)))); table.append(r); };
+      tr(['الموظف', 'المهام', 'المكتملة', 'المتأخرة', 'مدة الشغل (د)', 'السلبيات', 'الإضافي (د)'], 'th');
+      data.users.forEach(n => {
+        const mine = data.tasks.filter(t => t.emp === n && inside(t.start || board.dues[t.key]));
+        tr([n, mine.length, mine.filter(t => t.status === 'مكتملة').length, mine.filter(isLate).length,
+          mine.reduce((s, t) => s + (t.mins || 0), 0),
+          canNeg() ? neg.filter(r => r[2] === n && inside(r[1])).length : '-',
+          extra.filter(r => r.emp === n && inside(r.from)).reduce((s, r) => s + (Number(r.mins) || 0), 0)]);
+      });
+      out.replaceChildren(el('div', 'من ' + from + ' إلى ' + to, 'meta'), table);
+    } catch (e) { out.textContent = 'خطأ: ' + e.message; }
+  };
+
+  // ---- الربط بالعرض ----
+  const prevRender = render;
+  render = function () {
+    prevRender();
+    const main = (tab === 'fixed' || tab === 'tasks') && data.me.boss;
+    newBtn.hidden = today.hidden = !main;
+    $('assign').hidden = !main || !open;
+    newBtn.textContent = open ? 'إغلاق' : '+ مهمة جديدة';
+    rep.hidden = !main || data.me.role !== 'مدير';
+    if (main) drawToday();
+  };
+
+  const prevShow = show;
+  show = function (d) {
+    prevShow(d);
+    out.replaceChildren();
+    const tk = token;
+       google.script.run
+      .withSuccessHandler(b => {
+        if (tk !== token) return;
+        board = b; render();
+        if (!data.me.boss) return;
+        google.script.run
+          .withSuccessHandler(a => {
+            if (tk !== token) return;
+            board.shift = a.names; board.leave = a.leave; board.rest = a.rest;
+            board.shiftError = ''; render();
+          })
+          .withFailureHandler(e => { board.shiftError = e.message; render(); })
+          .getOnShiftAtt(tk);
+      })
+      .withFailureHandler(e => { $('msg').textContent = e.message; })
+      .getBoard(tk);
+  };
+})();
+</script>
+<script>
+(function(){
+  const LINK = 'https://script.google.com/macros/s/AKfycbxZAMGVzo0S3Z5Zm57cRbXSO_4ogu96I4pgvQQAtLtC_2ynbTfiUAy-QYxKFmtwGTNl/exec';
+  setInterval(function(){
+    if (document.getElementById('attLink')) return;
+    const found = Array.from(document.querySelectorAll('body *:not(script)'))
+      .filter(el => el.textContent.trim() === 'تسجيل العجز والزيادة').pop();
+    if (!found) return;
+    const item = found.closest('button, a, li') || found;
+    const a = document.createElement('a');
+    a.id = 'attLink';
+    a.href = LINK;
+    a.target = '_blank';
+    a.textContent = 'الحضور والانصراف';
+    a.className = item.className;
+    a.classList.remove('active');
+    const s = getComputedStyle(item);
+    ['display','width','padding','margin','font','color','textAlign','borderRadius','boxSizing']
+      .forEach(p => a.style[p] = s[p]);
+    a.style.display = 'block';
+    a.style.textDecoration = 'none';
+    item.after(a);
+  }, 500);
+})();
+</script>
+<style>
+  body{background:#f4f7f8}
+  .card{border-radius:18px;box-shadow:0 4px 18px #0f4c5c12}
+  button{transition:transform .15s,filter .15s}
+  button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+
+  /* القائمة الجانبية ثابتة */
+  aside{background:linear-gradient(180deg,#0f4c5c,#06232c)}
+  nav{position:sticky;top:0}
+  nav button,nav a{border-radius:12px!important}
+  nav button:not(.on):hover,nav a:hover{background:#ffffff14}
+
+  header{background:linear-gradient(135deg,#082f3a,#17697d);box-shadow:0 8px 20px #082f3a33}
+
+  /* كارت النهارده */
+  details.card summary{font-size:18px;color:#0f4c5c}
+  details.card h2{font-size:14px;margin:14px 0 4px;padding-inline-start:10px;border-inline-start:4px solid #ff8a65}
+  details.card .note{background:#f1f7f8;border:1px solid #d3e3e6;margin:0;line-height:2}
+
+  /* مربعات الأعداد */
+  .stats .card{border-radius:18px;border-top:5px solid #0f4c5c;background:#fff}
+  .stats .card:nth-child(2){background:#fff;border-top-color:#f0a81c}
+  .stats .card:nth-child(3){background:#fff;border-top-color:#2f7de1}
+  .stats .card:nth-child(4){background:#fff;border-top-color:#6c9f3a}
+
+  input:focus,select:focus,textarea:focus{border-color:#17697d;box-shadow:0 0 0 3px #17697d22}
+  #login{border-top:6px solid #ff8a65;padding:28px}
+
+  @media(max-width:700px){
+    nav{position:static}
+    .stats{grid-template-columns:1fr 1fr}
+  }
+</style>
+<script>
+(function () {
+  const isPos = r => String(r[3]).startsWith('✅');
+
+  $('tNeg').textContent = 'إيجابيات وسلبيات';
+  $('neg').querySelector('h2').textContent = 'تسجيل إيجابية أو سلبية';
+  $('negText').placeholder = 'اكتب التفاصيل';
+  $('negSave').textContent = 'حفظ';
+
+  const type = el('select');
+  type.add(new Option('❌ سلبية', '❌'));
+  type.add(new Option('✅ إيجابية', '✅'));
+  $('negEmp').before(type);
+
+  $('negSave').onclick = () => {
+    const text = $('negText').value.trim();
+    const file = $('negFile').files[0];
+    const send = image => call('addNegative',
+      [token, $('negEmp').value, text ? type.value + ' ' + text : '', image], rows => {
+        $('negText').value = $('negFile').value = '';
+        showNeg(rows);
+      });
+    file ? shrink(file, send) : send('');
+  };
+
+  const oldShowNeg = showNeg;
+  showNeg = function (rows) {
+    oldShowNeg(rows);
+    const f = $('negFilter').value;
+    const list = negRows.filter(r => !f || r[2] === f);
+    const pos = list.filter(isPos).length;
+    $('negCount').textContent = 'إيجابيات: ' + pos + ' | سلبيات: ' + (list.length - pos);
+    [...$('negList').children].forEach((c, i) => {
+      if (isPos(list[i])) c.style.borderRightColor = '#6c9f3a';
+    });
+  };
+})();
+</script>
+</body>
+</html>

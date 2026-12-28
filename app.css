@@ -1,0 +1,13 @@
+.logo{text-align:center;margin:-28px -28px 18px;padding:22px;background:linear-gradient(135deg,#06294d,#0d7c86);color:#fff;border-radius:12px 12px 0 0}
+.logo img{display:block;width:90px;margin:0 auto 8px;border-radius:14px}
+#login{overflow:hidden;margin-inline:auto}
+#login h2{text-align:center;margin-bottom:12px}
+#enter{width:100%}
+#menu{display:none}
+@media(max-width:700px){
+  #menu{display:block;margin:10px}
+  aside nav{display:none}
+  aside.open nav{display:flex;flex-direction:column}
+  button{min-height:44px}
+  #login{margin:16px}
+}
