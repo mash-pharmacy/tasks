@@ -1271,3 +1271,30 @@ details.card[open] summary::after {
     padding: 6px 8px;
   }
 }
+
+/* ---------- التصميم الليلي (مش بيأثر على الطباعة) ---------- */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b171b;
+    --surface: #13252b;
+    --line: #284249;
+    --ink: #e4eff1;
+    --muted: #9db5bc;
+    --teal-100: #24444d;
+    --teal-50: #1a333a;
+    --amber-bg: #3d2f0c;  --amber-ink: #ffd98a;
+    --blue-bg: #172f55;   --blue-ink: #b9d4ff;
+    --green-bg: #12391f;  --green-ink: #a7ebbc;
+    --purple-bg: #2e2150; --purple-ink: #d6c6ff;
+    --red-bg: #431c19;    --red-ink: #ffbdb7;
+  }
+  [data-theme="dark"] :is(.field label, .login-form h2, details.card summary, .grp, .rep th, .sumbox .chip, .pill.due, .btn-outline, .switch button:not(.on), .pw-toggle:hover:not(:disabled)) { color: #a9dce6; }
+  [data-theme="dark"] :is(.btn-outline, .switch button) { border-color: #5a9aa9; }
+  [data-theme="dark"] :is(select:disabled, input:disabled, textarea:disabled) { background-color: #1a2d32; }
+  [data-theme="dark"] select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a9dce6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"); }
+  [data-theme="dark"] .login-wrap { background: var(--bg); }
+  [data-theme="dark"] .rep tbody tr:hover { background: var(--teal-50); }
+  [data-theme="dark"] .pill.t2 { background: #26383d; color: #c5d6da; }
+  [data-theme="dark"] .note { background: #33290f; border-color: #5c4a1c; }
+}

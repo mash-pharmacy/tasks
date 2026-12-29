@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="app.css">
+  <script src="settings.js"></script>
 </head>
 <body>
   <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
@@ -81,6 +82,8 @@
           <span id="msgBadge" class="badge" hidden>0</span>
         </button>
         <button type="button" id="tExtra" class="nav-btn" data-tab="extra" hidden>الوقت الإضافي</button>
+
+        <button type="button" id="tSet" class="nav-btn" data-tab="settings">⚙️ الإعدادات</button>
 
         <div class="nav-sep" role="separator"></div>
 
@@ -209,6 +212,46 @@
         <!-- قائمة المهام -->
         <section id="list" class="list"></section>
 
+        <!-- تبويب الإعدادات -->
+        <section id="settingsTab" hidden>
+          <div class="card form-card">
+            <h2>المظهر</h2>
+            <div class="field">
+              <label for="setTheme">التصميم</label>
+              <select id="setTheme">
+                <option value="light">فاتح</option>
+                <option value="dark">ليلي</option>
+                <option value="auto">حسب الجهاز</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="setFont">حجم العرض</label>
+              <select id="setFont">
+                <option value="1">عادي</option>
+                <option value="1.1">كبير</option>
+                <option value="1.2">كبير جداً</option>
+              </select>
+            </div>
+            <p class="helper-note">الإعدادات دي بتتحفظ على الجهاز ده بس.</p>
+          </div>
+          <form id="adminBox" class="card form-card" novalidate hidden>
+            <h2>الموظفين والصلاحيات</h2>
+            <div id="admMsg" class="inline-alert" role="alert" hidden></div>
+            <div class="field"><label for="admPick">الموظف</label><select id="admPick"></select></div>
+            <div class="field"><label for="admName">الاسم</label><input id="admName" ></div>
+            <div class="field"><label for="admRole">الدور (بيحدد الصلاحيات)</label><select id="admRole"></select></div>
+            <div class="field"><label for="admPin">رقم سري جديد (سيبه فاضي لو مش هتغيره)</label><input id="admPin" type="password" inputmode="numeric" autocomplete="new-password"></div>
+            <div class="grid-2">
+            <div class="field"><label for="admStart">بداية الشيفت</label><input id="admStart" placeholder="16:00"></div>
+            <div class="field"><label for="admEnd">نهاية الشيفت</label><input id="admEnd" placeholder="00:00"></div>
+            </div>
+            <div class="field"><label for="admRest">يوم الراحة</label><input id="admRest" placeholder="الجمعة"></div>
+            <div class="field"><label for="admCode">كود الموظف في الحضور</label><input id="admCode" ></div>
+            <label class="check check-row"><input type="checkbox" id="admActive"><span>الحساب شغال</span></label>
+            <button type="submit" id="admSave" class="btn-primary">حفظ الموظف</button>
+          </form>
+        </section>
+
         <!-- تبويب الوقت الإضافي -->
         <section id="extraTab" hidden>
           <form id="extraForm" class="card form-card" novalidate>
@@ -296,5 +339,6 @@
 
   <script src="bridge.js"></script>
   <script src="app.js"></script>
+  <script src="admin.js"></script>
 </body>
 </html>

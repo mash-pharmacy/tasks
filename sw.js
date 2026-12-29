@@ -1,10 +1,12 @@
-const CACHE_NAME = 'tarshoubi-tasks-v2';
+const CACHE_NAME = 'tarshoubi-tasks-v3';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './app.css',
   './bridge.js',
   './app.js',
+  './settings.js',
+  './admin.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'

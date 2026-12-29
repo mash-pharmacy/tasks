@@ -475,6 +475,7 @@
     const isMsg = tab === 'msg';
     const isExtra = tab === 'extra';
     const isMain = isFixed || isTasks;
+    const isSettings = tab === 'settings';
     const isBoss = Boolean(state.data.me.boss);
 
     $('tFixed').classList.toggle('on', isFixed);
@@ -483,6 +484,8 @@
     $('tMsg').classList.toggle('on', isMsg);
     $('tExtra').classList.toggle('on', isExtra);
 
+    $('tSet').classList.toggle('on', isSettings);
+    $('settingsTab').hidden = !isSettings;
     $('negTab').hidden = !isNeg;
     $('smTab').hidden = !isMsg;
     $('extraTab').hidden = !isExtra;
@@ -1356,6 +1359,8 @@
     runAction(null, 'getExtra', [state.token], renderExtra);
   };
 
+  $('tSet').onclick = () => { state.tab = 'settings'; render(); };
+
   $('swMine').onclick = () => { state.fixedView = 'mine'; render(); };
   $('swOthers').onclick = () => { state.fixedView = 'others'; render(); };
 
@@ -1409,6 +1414,9 @@
         setInlineError('loginAlert', e.message || 'تعذر تحميل قائمة الأسماء');
       });
   }
+
+  window.tasksBridge.getToken = () => state.token;
+  window.tasksBridge.getMe = () => state.data && state.data.me;
 
   init();
 })();
