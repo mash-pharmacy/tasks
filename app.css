@@ -1262,7 +1262,9 @@ details.card[open] summary::after {
   .rep-controls button,
   #extraTab,
   #negTab,
-  #smTab {
+    #smTab,
+  #settingsTab,
+  #updateBanner {
     display: none !important;
   }
 
@@ -1287,7 +1289,39 @@ details.card[open] summary::after {
     padding: 6px 8px;
   }
 }
+/* ---------- إضافات: شارة التأخير وشريط التحديث ورأس الكارت ---------- */
+.badge-late {
+  background: var(--red);
+  color: #fff;
+}
 
+.update-banner {
+  background: var(--teal-900);
+  color: #fff;
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: var(--shadow-md);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.card-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.card-head-row h2 {
+  margin-bottom: 0;
+}
 /* ---------- التصميم الليلي (مش بيأثر على الطباعة) ---------- */
 @media screen {
   :root[data-theme="dark"] {
@@ -1313,4 +1347,5 @@ details.card[open] summary::after {
   [data-theme="dark"] .rep tbody tr:hover { background: var(--teal-50); }
   [data-theme="dark"] .pill.t2 { background: #26383d; color: #c5d6da; }
   [data-theme="dark"] .note { background: #33290f; border-color: #5c4a1c; }
-}
+  [data-theme="dark"] .today-body .note { background: var(--teal-50); border-color: var(--line); }
+  [data-theme="dark"] .inline-alert { border-color: #7c302b; }}
