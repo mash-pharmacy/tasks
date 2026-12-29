@@ -75,7 +75,10 @@
 
       <nav class="side-nav" id="sideNav">
         <button type="button" id="tFixed" class="nav-btn on" data-tab="fixed">المهام الثابتة</button>
-        <button type="button" id="tTasks" class="nav-btn" data-tab="tasks">المهام المسندة</button>
+        <button type="button" id="tTasks" class="nav-btn" data-tab="tasks">
+          <span>المهام المسندة</span>
+          <span id="tasksBadge" class="badge badge-late" hidden>0</span>
+        </button>
         <button type="button" id="tNeg" class="nav-btn" data-tab="neg" hidden>إيجابيات وسلبيات</button>
         <button type="button" id="tMsg" class="nav-btn" data-tab="msg">
           <span>رسائل الشيفت</span>
@@ -107,6 +110,10 @@
       </header>
 
       <main class="content">
+        <div id="updateBanner" class="update-banner" role="status" hidden>
+          <span>في نسخة جديدة من التطبيق متاحة الآن.</span>
+          <button type="button" id="updateReload" class="btn-accent btn-sm">تحديث الآن</button>
+        </div>
         <div id="msg" class="inline-alert" role="alert" hidden></div>
 
         <!-- لوحة النهارده (للمشرف/المدير) -->
@@ -234,8 +241,43 @@
             </div>
             <p class="helper-note">الإعدادات دي بتتحفظ على الجهاز ده بس.</p>
           </div>
+          <div id="notifBox" class="card form-card">
+            <h2>الإشعارات والتحديث التلقائي</h2>
+            <div id="ntStatus" class="helper-note"></div>
+            <label class="check check-row" for="ntEnabled">
+              <input type="checkbox" id="ntEnabled">
+              <span>تفعيل إشعارات الجهاز (تظهر طول ما التطبيق مفتوح)</span>
+            </label>
+            <div class="row wrap-row">
+              <button type="button" id="ntAsk" class="btn-outline btn-sm">السماح بالإشعارات</button>
+              <button type="button" id="ntTest" class="btn-outline btn-sm">تجربة إشعار</button>
+            </div>
+            <label class="check check-row" for="ntSound">
+              <input type="checkbox" id="ntSound">
+              <span>تشغيل صوت تنبيه عند وصول إشعار جديد</span>
+            </label>
+            <div class="field">
+              <label for="ntInterval">التحديث التلقائي في الخلفية</label>
+              <select id="ntInterval">
+                <option value="0">مقفول (يدوي فقط)</option>
+                <option value="2">كل دقيقتين</option>
+                <option value="5">كل 5 دقائق</option>
+                <option value="10">كل 10 دقائق</option>
+              </select>
+            </div>
+            <div class="checks-grid">
+              <div class="checks-title">نبّهني عند:</div>
+              <label class="check" for="ntTasks"><input type="checkbox" id="ntTasks"><span>مهام مسندة جديدة</span></label>
+              <label class="check" for="ntLate"><input type="checkbox" id="ntLate"><span>مهام متأخرة</span></label>
+              <label class="check" for="ntMsgs"><input type="checkbox" id="ntMsgs"><span>رسائل شيفت بدون تأكيد علم</span></label>
+            </div>
+            <p class="helper-note">إشعارات الجهاز بتشتغل والتطبيق مفتوح. أما والتطبيق مقفول تماماً، بوت تليجرام هو اللي بيبعت التنبيهات.</p>
+          </div>
           <form id="adminBox" class="card form-card" novalidate hidden>
-            <h2>الموظفين والصلاحيات</h2>
+            <div class="card-head-row">
+              <h2>الموظفين والصلاحيات</h2>
+              <button type="button" id="admReload" class="btn-outline btn-sm">تحديث القائمة</button>
+            </div>
             <div id="admMsg" class="inline-alert" role="alert" hidden></div>
             <div class="field"><label for="admPick">الموظف</label><select id="admPick"></select></div>
             <div class="field"><label for="admName">الاسم</label><input id="admName" ></div>
@@ -340,5 +382,6 @@
   <script src="bridge.js"></script>
   <script src="app.js"></script>
   <script src="admin.js"></script>
+  <script src="notify.js"></script>
 </body>
 </html>
