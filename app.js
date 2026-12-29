@@ -330,6 +330,19 @@
     }
   }
 
+  function updateTasksBadge() {
+    const badge = $('tasksBadge');
+    if (!badge || !state.data) return;
+    const lateCount = (state.data.tasks || []).filter(t => t.status !== 'مكتملة' && isLate(t)).length;
+    badge.textContent = String(lateCount);
+    badge.hidden = !lateCount;
+  }
+
+  function emitSync(source) {
+    if (!state.data) return;
+    window.dispatchEvent(new CustomEvent('tasks:sync', { detail: { source } }));
+  }
+
   function refreshAuxData() {
     const tk = state.token;
     if (!tk) return;
@@ -343,6 +356,7 @@
         updateMsgBadge();
         if (state.tab === 'msg') renderMsgs();
         if (state.data && state.data.me.boss) renderTodayPanel();
+        emitSync('msgs');
       })
       .catch(e => {
         if (tk === state.token) toast(e.message, 'err');
@@ -362,7 +376,9 @@
       .then(b => {
         if (tk !== state.token) return;
         state.board = { ...state.board, ...(b || {}) };
+        updateTasksBadge();
         render();
+        emitSync('board');
         if (!state.data || !state.data.me.boss) return;
         return api('getOnShiftAtt', [tk])
           .then(a => {
@@ -410,6 +426,8 @@
     clearNegPreview();
     clearSmPreview();
     $('msgBadge').hidden = true;
+    if ($('tasksBadge')) $('tasksBadge').hidden = true;
+    window.dispatchEvent(new CustomEvent('tasks:reset'));
     setDrawer(false);
 
     $('app').hidden = true;
@@ -511,6 +529,7 @@
     $('fDate').hidden = !isTasks;
 
     if (isMain && isBoss) renderTodayPanel();
+    updateTasksBadge();
     if (!isMain) return;
 
     renderStats();
@@ -525,13 +544,21 @@
     const count = st => tasks.filter(t => t.status === st).length;
 
     const cards = [
-      ['المهام الثابتة', fixedCount],
-      ['قيد الانتظار', count('قيد الانتظار')],
-      ['جاري العمل', count('جاري العمل')],
-      ['مكتملة', count('مكتملة')]
-    ].map(([label, value]) => {
-      const c = el('div', '', 'stat-card');
+      ['المهام الثابتة', fixedCount, 'fixed', ''],
+      ['قيد الانتظار', count('قيد الانتظار'), 'tasks', 'قيد الانتظار'],
+      ['جاري العمل', count('جاري العمل'), 'tasks', 'جاري العمل'],
+      ['مكتملة', count('مكتملة'), 'tasks', 'مكتملة']
+    ].map(([label, value, targetTab, statusFilter]) => {
+      const c = el('button', '', 'stat-card');
+      c.type = 'button';
+      c.setAttribute('aria-label', `${label}: ${value}`);
       c.append(el('div', label, 'stat-label'), el('b', value, 'stat-value'));
+      c.onclick = () => {
+        state.tab = targetTab;
+        $('fStatus').value = statusFilter;
+        $('fDate').value = '';
+        render();
+      };
       return c;
     });
     $('stats').replaceChildren(...cards);
@@ -726,7 +753,7 @@
         applySessionData(d, false);
       }, { successMsg: 'تم حفظ الملاحظة ✅' });
     };
-    noteForm.append(noteInput, noteSave);
+        noteForm.append(noteInput, noteSave);
     extra.append(noteForm);
     c.append(extra);
 
@@ -897,8 +924,11 @@
     }));
   }
 
-  function loadNegs() {
-    runAction(null, 'getNegatives', [state.token], renderNegs);
+  function loadNegs(btn = null, showSuccess = false) {
+    runAction(btn, 'getNegatives', [state.token], rows => {
+      renderNegs(rows);
+      if (showSuccess) updateClock();
+    }, showSuccess ? { successMsg: 'تم التحديث' } : {});
   }
 
   // ---------- Shift Messages ----------
@@ -1251,7 +1281,7 @@
     if (file) {
       try { image = await shrinkImage(file); } catch (err) { toast(err.message, 'err'); return; }
     }
-    const payload = text ? `${$('negType').value} ${text}` : '';
+    const payload = `${$('negType').value}${text ? ' ' + text : ''}`;
     runAction($('negSave'), 'addNegative', [state.token, emp, payload, image], rows => {
       $('negText').value = $('negFile').value = '';
       clearNegPreview();
@@ -1324,9 +1354,12 @@
   };
 
   function refreshAll() {
-    if (state.tab === 'neg') { loadNegs($('refresh')); return; }
+    if (state.tab === 'neg') { loadNegs($('refresh'), true); return; }
     if (state.tab === 'extra') {
-      runAction($('refresh'), 'getExtra', [state.token], renderExtra, { successMsg: 'تم التحديث' });
+      runAction($('refresh'), 'getExtra', [state.token], rows => {
+        renderExtra(rows);
+        updateClock();
+      }, { successMsg: 'تم التحديث' });
       return;
     }
     if (state.tab === 'msg') {
@@ -1335,6 +1368,7 @@
         state.msgsLoaded = true;
         renderMsgs();
         updateClock();
+        emitSync('msgs');
       }, { successMsg: 'تم التحديث' });
       return;
     }
@@ -1415,8 +1449,59 @@
       });
   }
 
+  function refreshBackground() {
+    if (!state.token || !state.data || state.busyCount > 0) return Promise.resolve(false);
+    const active = document.activeElement;
+    if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) && active.closest('form')) {
+      return Promise.resolve(false);
+    }
+    const tk = state.token;
+    return api('getData', [tk])
+      .then(d => {
+        if (tk !== state.token || !d) return false;
+        applySessionData(d, true);
+        return true;
+      })
+      .catch(() => false);
+  }
+
   window.tasksBridge.getToken = () => state.token;
   window.tasksBridge.getMe = () => state.data && state.data.me;
+  window.tasksBridge.toast = toast;
+  window.tasksBridge.openTab = tab => {
+    if (!state.data) return;
+    if (tab === 'neg' && !canNeg()) return;
+    if (tab === 'extra' && !state.data.me.boss) return;
+    state.tab = tab;
+    render();
+    if (tab === 'msg') {
+      if (state.msgsLoaded) renderMsgs();
+      else loadMsgs();
+    }
+  };
+  window.tasksBridge.getSnapshot = () => {
+    if (!state.data) return null;
+    const tasks = state.data.tasks || [];
+    return {
+      me: state.data.me,
+      tasks: tasks.map(t => ({
+        key: t.key,
+        title: t.title,
+        emp: t.emp,
+        status: t.status,
+        late: t.status !== 'مكتملة' && isLate(t)
+      })),
+      msgsLoaded: state.msgsLoaded,
+      msgs: (state.msgs || []).map(m => ({
+        id: m.id,
+        from: m.from,
+        to: m.to,
+        type: m.type,
+        ack: Boolean(m.ack)
+      }))
+    };
+  };
+  window.tasksBridge.refreshBackground = refreshBackground;
 
   init();
 })();
