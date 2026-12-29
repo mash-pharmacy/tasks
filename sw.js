@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tarshoubi-tasks-v3';
+const CACHE_NAME = 'tarshoubi-tasks-v4';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const SHELL_ASSETS = [
   './app.js',
   './settings.js',
   './admin.js',
+  './notify.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -15,7 +16,9 @@ const SHELL_ASSETS = [
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(SHELL_ASSETS))
+      .then(cache => Promise.allSettled(
+        SHELL_ASSETS.map(asset => cache.add(new Request(asset, { cache: 'reload' })))
+      ))
       .then(() => self.skipWaiting())
       .catch(() => {})
   );
@@ -50,5 +53,21 @@ self.addEventListener('fetch', e => {
       .catch(() =>
         caches.match(req).then(hit => hit || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()))
       )
+  );
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const tab = (e.notification.data && e.notification.data.tab) || '';
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
+      for (const client of clients) {
+        if ('focus' in client) {
+          if (tab) client.postMessage({ type: 'OPEN_TAB', tab });
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow('./');
+    })
   );
 });
