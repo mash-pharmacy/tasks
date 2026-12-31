@@ -278,19 +278,20 @@
               <h2>الموظفين والصلاحيات</h2>
               <button type="button" id="admReload" class="btn-outline btn-sm">تحديث القائمة</button>
             </div>
-            <div id="admMsg" class="inline-alert" role="alert" hidden></div>
-            <div class="field"><label for="admPick">الموظف</label><select id="admPick"></select></div>
-            <div class="field"><label for="admName">الاسم</label><input id="admName" ></div>
-            <div class="field"><label for="admRole">الدور (بيحدد الصلاحيات)</label><select id="admRole"></select></div>
-            <div class="field"><label for="admPin">رقم سري جديد (سيبه فاضي لو مش هتغيره)</label><input id="admPin" type="password" inputmode="numeric" autocomplete="new-password"></div>
-            <div class="grid-2">
-            <div class="field"><label for="admStart">بداية الشيفت</label><input id="admStart" placeholder="16:00"></div>
-            <div class="field"><label for="admEnd">نهاية الشيفت</label><input id="admEnd" placeholder="00:00"></div>
-            </div>
-            <div class="field"><label for="admRest">يوم الراحة</label><input id="admRest" placeholder="الجمعة"></div>
-            <div class="field"><label for="admCode">كود الموظف في الحضور</label><input id="admCode" ></div>
+            <input id="admSearch" type="search" placeholder="ابحث بالاسم أو الكود" aria-label="بحث عن موظف">
+            <div id="admList" class="adm-people"></div>
+            <select id="admPick" hidden></select>
+            <h3 id="admTitle">موظف جديد</h3>
+            <div class="grid-2"><div class="field"><label for="admName">الاسم</label><input id="admName" ></div><div class="field"><label for="admCode">كود الحضور</label><input id="admCode" inputmode="numeric"></div></div>
+            <div class="field"><label>الدور (بيحدد الصلاحيات)</label><div id="admRoles" class="adm-chips"></div><select id="admRole" hidden></select></div>
+            <div class="field"><label for="admPin">الرقم السري</label>
+              <div class="row"><input id="admPin" type="password" inputmode="numeric" autocomplete="new-password"><button type="button" id="admEye" class="btn-outline btn-sm">إظهار</button><button type="button" id="admGen" class="btn-outline btn-sm">توليد رقم</button></div></div>
+            <div class="field"><label>الشيفت</label><div id="admShifts" class="adm-chips"></div></div>
+            <div class="grid-2"><div class="field"><label for="admStart">من</label><input id="admStart" type="time"></div><div class="field"><label for="admEnd">إلى</label><input id="admEnd" type="time"></div></div>
+            <div class="field"><label>يوم الراحة</label><div id="admDays" class="adm-chips"></div><input id="admRest" type="hidden"></div>
             <label class="check check-row"><input type="checkbox" id="admActive"><span>الحساب شغال</span></label>
-            <button type="submit" id="admSave" class="btn-primary">حفظ الموظف</button>
+            <div id="admMsg" class="inline-alert" role="alert" hidden></div>
+            <button type="submit" id="admSave" class="btn-primary">إضافة الموظف</button>
           </form>
         </section>
 
