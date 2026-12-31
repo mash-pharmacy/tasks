@@ -1349,3 +1349,10 @@ details.card[open] summary::after {
   [data-theme="dark"] .note { background: #33290f; border-color: #5c4a1c; }
   [data-theme="dark"] .today-body .note { background: var(--teal-50); border-color: var(--line); }
   [data-theme="dark"] .inline-alert { border-color: #7c302b; }}
+
+/* إدارة الموظفين */
+.adm-chips, .adm-people { display: flex; flex-wrap: wrap; gap: 6px; }
+.adm-people { max-height: 132px; overflow-y: auto; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.adm-chip { padding: 7px 14px; font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.adm-chip[aria-pressed="true"] { background: var(--teal-800); border-color: var(--teal-800); color: #fff; }
+.adm-chip:focus-visible { outline: 2px solid var(--coral-600); outline-offset: 2px; }
