@@ -726,6 +726,20 @@
       };
       actions.append(cancelBtn);
     }
+    // تحويل مهمة ثابتة لمهمة مسندة
+    if (!isTasks && state.data.me.boss) {
+      const toTask = el('button', 'إسنادها كمهمة', 'btn-outline btn-sm');
+      toTask.type = 'button';
+      toTask.onclick = () => {
+        state.assignOpen = true;
+        render();
+        $('title').value = t.type;
+        $('text').value = t.text;
+        $('to').querySelectorAll('input').forEach(x => { x.checked = x.value === t.emp; });
+        $('assign').scrollIntoView({ behavior: 'smooth' });
+      };
+      actions.append(toTask);
+    }
     if (actions.children.length) c.append(actions);
 
     if (activeOpen && state.data.me.role === 'مدير') {
