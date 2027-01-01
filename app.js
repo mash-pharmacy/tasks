@@ -302,7 +302,12 @@
     if (!canNeg() && state.tab === 'neg') state.tab = 'fixed';
     if (!d.me.boss && state.tab === 'extra') state.tab = 'fixed';
 
-    renderChecksGrid($('to'), d.users, 'اختر الموظفين:');
+    renderChecksGrid($('to'), d.me.boss ? d.users : [d.me.name], 'اختر الموظفين:');
+    // الموظف يسند لنفسه بس
+    if (!d.me.boss) $('to').querySelectorAll('input').forEach(c => { c.checked = true; });
+    $('pickAll').parentElement.hidden = !d.me.boss;
+    $('startOptBox').hidden = d.me.role !== 'مدير';
+    $('setNoStart').checked = !!d.me.noStart;
     const staff = d.users.filter(n => n !== d.me.name);
     setOptions($('negEmp'), staff, 'اختر الموظف');
     setOptions($('negFilter'), staff, 'كل الموظفين');
@@ -513,8 +518,8 @@
     $('repPanel').hidden = !(isMain && state.data.me.role === 'مدير');
     $('stats').hidden = !isMain;
     $('sumBox').hidden = !isTasks;
-    $('assignToggleWrap').hidden = !(isMain && isBoss);
-    $('assign').hidden = !(isMain && isBoss && state.assignOpen);
+    $('assignToggleWrap').hidden = !isMain;
+    $('assign').hidden = !(isMain && state.assignOpen);
     $('newTaskBtn').textContent = state.assignOpen ? 'إغلاق' : '+ مهمة جديدة';
     $('coverBox').hidden = !isTasks;
     $('fixedSwitch').hidden = !(isFixed && isBoss);
@@ -685,7 +690,12 @@
     const activeOpen = isTasks && t.status !== 'مكتملة';
     const actions = el('div', '', 'task-actions');
     if (activeOpen && state.data.me.boss) {
-      if (t.status === 'قيد الانتظار') {
+      if (t.status === 'قيد الانتظار' && state.data.me.noStart) {
+        const doneBtn = el('button', 'إنهاء المهمة', 'btn-primary btn-sm');
+        doneBtn.type = 'button';
+        doneBtn.onclick = () => runAction(doneBtn, 'moveTask', [state.token, t.key], d => applySessionData(d, false), { successMsg: 'تم إنهاء المهمة ✅' });
+        actions.append(doneBtn);
+      } else if (t.status === 'قيد الانتظار') {
         const startBtn = el('button', 'بدء العمل', 'btn-primary btn-sm');
         startBtn.type = 'button';
         startBtn.onclick = () => runAction(startBtn, 'moveTask', [state.token, t.key], d => applySessionData(d, false), { successMsg: 'تم بدء العمل' });
@@ -1394,6 +1404,8 @@
   };
 
   $('tSet').onclick = () => { state.tab = 'settings'; render(); };
+  $('setNoStart').onchange = () => runAction($('setNoStart'), 'setNoStart', [state.token, $('setNoStart').checked],
+    d => applySessionData(d, false), { successMsg: 'تم حفظ الإعداد' });
 
   $('swMine').onclick = () => { state.fixedView = 'mine'; render(); };
   $('swOthers').onclick = () => { state.fixedView = 'others'; render(); };
